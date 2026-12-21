@@ -70,7 +70,7 @@ We will listen to how mothers of young children see AI in daily family life. We 
 
 **Published work**
 
-[Should Teams Trust GenAI for Product Prioritization?](https://aisel.aisnet.org/pacis2026/ai_ml/ai_ml/15)
+[Should Teams Trust GenAI for Product Prioritization?](https://aisel.aisnet.org/pacis2026/ai_ml/ai_ml/23)
 
 A. Harnindito, S. G. Saputra. PACIS 2026, track on Artificial Intelligence and Machine Learning.
 

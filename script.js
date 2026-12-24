@@ -1,15 +1,49 @@
 /* AIRES — menu, section highlight, and one-shot motion. No dependencies. */
+(function (root, factory) {
+  'use strict';
+  var api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.AIRES = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  function chooseCurrentSection(heroRatio, sectionRatios, atBottom) {
+    if (atBottom && sectionRatios.length) {
+      return sectionRatios[sectionRatios.length - 1].id;
+    }
+    var bestId = null;
+    var bestRatio = 0;
+    for (var i = 0; i < sectionRatios.length; i++) {
+      var item = sectionRatios[i];
+      var ratio = item && item.ratio ? item.ratio : 0;
+      if (ratio > bestRatio) {
+        bestRatio = ratio;
+        bestId = item.id;
+      }
+    }
+    if (!bestId || heroRatio > bestRatio) return null;
+    return bestId;
+  }
+
+  return { chooseCurrentSection: chooseCurrentSection };
+});
+
 (function () {
   'use strict';
+
+  if (typeof document === 'undefined') return;
 
   var root = document.documentElement;
   var nav = document.getElementById('site-nav');
   var btn = document.querySelector('.menu-btn');
   if (!nav || !btn) return;
 
-  var links = nav.querySelectorAll('a[href^="#"]:not(.btn)');
+  var links = nav.querySelectorAll('a[href^="#"]');
   var desktop = window.matchMedia('(min-width: 1024px)');
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var chooseCurrentSection = (typeof AIRES !== 'undefined' && AIRES.chooseCurrentSection)
+    ? AIRES.chooseCurrentSection
+    : function () { return null; };
 
   function trapItems() {
     var items = [btn];
@@ -82,25 +116,25 @@
   var hero = document.getElementById('top');
   if ('IntersectionObserver' in window && sections.length) {
     var ratios = new Map();
+    function pageAtBottom() {
+      var doc = document.documentElement;
+      return window.scrollY + window.innerHeight >= doc.scrollHeight - 2;
+    }
+    function syncCurrent() {
+      var sectionRatios = sections.map(function (section) {
+        return { id: section.id, ratio: ratios.get(section.id) || 0 };
+      });
+      setCurrent(chooseCurrentSection(ratios.get('top') || 0, sectionRatios, pageAtBottom()));
+    }
     var spy = new IntersectionObserver(function (entries) {
       entries.forEach(function (entry) {
         ratios.set(entry.target.id, entry.isIntersecting ? entry.intersectionRatio : 0);
       });
-      var best = null;
-      var bestRatio = 0;
-      sections.forEach(function (section) {
-        var ratio = ratios.get(section.id) || 0;
-        if (ratio > bestRatio) {
-          bestRatio = ratio;
-          best = section.id;
-        }
-      });
-      var heroRatio = ratios.get('top') || 0;
-      if (heroRatio > bestRatio) setCurrent(null);
-      else if (best) setCurrent(best);
+      syncCurrent();
     }, { rootMargin: '-18% 0px -50% 0px', threshold: [0, 0.2, 0.45, 0.7, 1] });
     if (hero) spy.observe(hero);
     sections.forEach(function (section) { spy.observe(section); });
+    window.addEventListener('scroll', syncCurrent, { passive: true });
   }
 
   document.addEventListener('animationend', function (e) {
